@@ -1,10 +1,19 @@
-# Datasets are downloaded separately (see README)
-Zero-DCE_code/data/train_data/
-Zero-DCE_code/data/LOL/
-Zero-DCE_code/data/result/
-# Training writes a checkpoint every epoch; only Epoch99.pth is kept in the repo
+# Datasets are downloaded separately (see README). UIEB must not be redistributed.
+Zero-DCE_code/data/
+# Outputs of reproduce.sh and of retraining
+Zero-DCE_code/results_reproduced/
+Zero-DCE_code/figures_reproduced/
+Zero-DCE_code/snapshots_tuning/
+Zero-DCE_code/logs/
+Zero-DCE++_code/train_pp_seed*.log
+# Training writes a checkpoint every epoch; only Epoch99.pth is kept
 Zero-DCE_code/snapshots*/*
+Zero-DCE_code/snapshots*/*/*
 !Zero-DCE_code/snapshots*/Epoch99.pth
+!Zero-DCE_code/snapshots_ablation/*/
+!Zero-DCE_code/snapshots_ablation/*/Epoch99.pth
+!Zero-DCE_code/snapshots_pp/*/
+!Zero-DCE_code/snapshots_pp/*/Epoch99.pth
 # Python / OS
 __pycache__/
 *.pyc

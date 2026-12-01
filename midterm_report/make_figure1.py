@@ -1,9 +1,7 @@
-"""Figure 1: our reproduced Zero-DCE (seed 42, epoch 99) on three LOL-v1 test images.
+"""Makes Figure 1 of the midterm report: our Zero-DCE (epoch 99) on three LOL test images.
 
-Columns: low-light input, our output (red box = zoomed region), ground truth, 5x zoom.
-Run from Zero-DCE_code/ after evaluating the seed-42 checkpoint:
-
-    python make_figure1.py
+Each row shows the low-light input, our output, the ground truth and a zoomed crop.
+It uses the images and scores that evaluate_lol.py saved for that model.
 """
 import argparse
 import csv
@@ -25,7 +23,7 @@ def main(config):
 	fig, axes = plt.subplots(len(EXAMPLES), 4, figsize=(12, 2.35 * len(EXAMPLES)))
 	for row, (name, (x, y, w, h)) in enumerate(EXAMPLES):
 		low = Image.open(os.path.join(config.lol_dir, 'low', name))
-		# Images live in results_dir/images (this repo) or directly in results_dir (fresh evaluate_lol.py output).
+		# the enhanced images are in results_dir/images/ if that exists, otherwise in results_dir
 		img_dir = os.path.join(config.results_dir, 'images')
 		out = Image.open(os.path.join(img_dir if os.path.isdir(img_dir) else config.results_dir, name))
 		gt = Image.open(os.path.join(config.lol_dir, 'high', name))
@@ -53,7 +51,7 @@ def main(config):
 if __name__ == '__main__':
 	parser = argparse.ArgumentParser()
 	parser.add_argument('--lol_dir', type=str, default='data/LOL/eval15')
-	parser.add_argument('--results_dir', type=str, default='results/seed42_e99')
-	parser.add_argument('--out_dir', type=str, default='figures')
+	parser.add_argument('--results_dir', type=str, default='../midterm_report/results/seed42_e99')
+	parser.add_argument('--out_dir', type=str, default='../midterm_report/figures')
 	config = parser.parse_args()
 	main(config)

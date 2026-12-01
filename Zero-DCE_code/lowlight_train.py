@@ -10,6 +10,7 @@ import time
 import dataloader
 import model
 import Myloss
+import snr
 import numpy as np
 import random
 from torchvision import transforms
@@ -41,7 +42,7 @@ def train(config):
 	print("Using device:", device)
 
 	if config.seed is not None:
-		# Seeds weight init and the DataLoader's shuffle order. Unset = original (unseeded) behaviour.
+		# seed the starting weights and the data order (no seed = original behaviour)
 		random.seed(config.seed)
 		np.random.seed(config.seed)
 		torch.manual_seed(config.seed)
@@ -51,7 +52,7 @@ def train(config):
 
 	DCE_net.apply(weights_init)
 	if config.zero_bias:
-		# Paper: "Bias is initialized as a constant" (value not given; we use 0).
+		# the paper says biases start at a constant but doesn't say which, so we use 0
 		for m in DCE_net.modules():
 			if isinstance(m, nn.Conv2d) and m.bias is not None:
 				m.bias.data.fill_(0)
@@ -64,7 +65,7 @@ def train(config):
 
 
 	if config.paper_losses:
-		# Paper Eqs. 4-8: L_spa + L_exp + 0.5*L_col + 20*L_tvA
+		# the paper's loss weights: L_spa + L_exp + 0.5 L_col + 20 L_tv
 		L_color = Myloss.L_color_paper()
 		L_spa = Myloss.L_spa_paper().to(device)
 		L_exp = Myloss.L_exp_paper(16,0.6)
@@ -75,12 +76,24 @@ def train(config):
 		L_color = Myloss.L_color()
 		L_spa = Myloss.L_spa().to(device)
 
-		L_exp = Myloss.L_exp(16,0.6)
+		L_exp = Myloss.L_exp(16,config.exp_level)
 		L_TV = Myloss.L_TV()
 		w_spa, w_exp, w_col, w_tv = 1, 10, 5, 200
 
+	# an SNR loss is switched on by giving it a strength above 0
+	use_snr = config.snr_tv > 0 or config.snr_exp > 0 or config.snr_mag > 0
+	if config.snr_tv > 0:
+		L_TV = Myloss.L_TV_snr(config.snr_tv)
+	if config.snr_exp > 0:
+		L_exp = Myloss.L_exp_snr(16, config.exp_level, config.snr_exp)
+	if config.snr_mag > 0:
+		L_mag = Myloss.L_mag_snr()
+	if use_snr:
+		print("Using SNR-guided losses: tv lambda=%g, exposure beta=%g, magnitude gamma=%g (SNR map: %s, %s, noise_k=%d, floor=%g)"
+		      % (config.snr_tv, config.snr_exp, config.snr_mag, config.snr_method, config.snr_norm, config.snr_noise_k, config.snr_floor))
+
 	if config.paper_optim:
-		# Paper: "ADAM optimizer with default parameters" (no weight decay or clipping mentioned).
+		# the paper uses Adam with default settings, so no weight decay or gradient clipping
 		config.weight_decay = 0
 		config.grad_clip_norm = None
 		print("Using plain Adam (no weight decay, no gradient clipping)")
@@ -92,21 +105,30 @@ def train(config):
 	for epoch in range(config.num_epochs):
 		for iteration, img_lowlight in enumerate(train_loader):
 
+			if use_snr:
+				# noise weight from the low-light input (no gradients needed)
+				with torch.no_grad():
+					W = 1 - snr.snr_map(img_lowlight, config.snr_method, config.snr_norm,
+					                    noise_k=config.snr_noise_k, noise_floor=config.snr_floor)
+				W = W.to(device)
+
 			img_lowlight = img_lowlight.to(device)
 
 			enhanced_image_1,enhanced_image,A  = DCE_net(img_lowlight)
 
-			Loss_TV = w_tv*L_TV(A)
+			Loss_TV = w_tv*(L_TV(A, W) if config.snr_tv > 0 else L_TV(A))
 
 			loss_spa = w_spa*torch.mean(L_spa(enhanced_image, img_lowlight))
 
 			loss_col = w_col*torch.mean(L_color(enhanced_image))
 
-			loss_exp = w_exp*torch.mean(L_exp(enhanced_image))
-			
-			
+			loss_exp = w_exp*torch.mean(L_exp(enhanced_image, W) if config.snr_exp > 0 else L_exp(enhanced_image))
+
+
 			# best_loss
 			loss =  Loss_TV + loss_spa + loss_col + loss_exp
+			if config.snr_mag > 0:
+				loss = loss + config.snr_mag * L_mag(A, W)
 			#
 
 			
@@ -147,6 +169,16 @@ if __name__ == "__main__":
 	parser.add_argument('--paper_losses', action='store_true', help='use the paper\'s loss equations and weights')
 	parser.add_argument('--paper_optim', action='store_true', help='plain Adam: no weight decay, no gradient clipping')
 	parser.add_argument('--zero_bias', action='store_true', help='initialise conv biases to 0')
+	# SNR losses (all 0 = original Zero-DCE)
+	parser.add_argument('--snr_tv', type=float, default=0, help='lambda: extra smoothness weight in noisy regions')
+	parser.add_argument('--snr_exp', type=float, default=0, help='beta: exposure-target reduction in noisy regions')
+	parser.add_argument('--snr_mag', type=float, default=0, help='gamma: weight of the noise-weighted curve-magnitude penalty')
+	parser.add_argument('--snr_method', type=str, default='guided', choices=['snraware', 'guided', 'edgeaware'])
+	parser.add_argument('--snr_norm', type=str, default='log', choices=['max', 'p99', 'log'])
+	parser.add_argument('--snr_noise_k', type=int, default=5)
+	parser.add_argument('--snr_floor', type=float, default=1/255)
+	# target brightness of the exposure loss (0.6 in the original)
+	parser.add_argument('--exp_level', type=float, default=0.6, help='exposure target E of the exposure loss')
 
 	config = parser.parse_args()
 

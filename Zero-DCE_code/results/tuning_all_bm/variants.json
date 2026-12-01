@@ -1,0 +1,58 @@
+{
+  "checkpoints": {
+    "ref_tv10_E0.65": "snapshots_tuning/tv10_E0.65/Epoch9.pth",
+    "all_E0.72": "snapshots_tuning/all_E0.72/Epoch9.pth",
+    "all_E0.76": "snapshots_tuning/all_E0.76/Epoch9.pth",
+    "all_E0.80": "snapshots_tuning/all_E0.80/Epoch9.pth"
+  },
+  "results": [
+    {
+      "model": "ref_tv10_E0.65",
+      "n_images": 97,
+      "psnr": 15.878523051002988,
+      "ssim": 0.5398384030931438,
+      "bright_all": 84.55448913574219,
+      "bright_noisy": 35.979434967041016,
+      "out_snr_noisy": 16.452438354492188,
+      "out_snr_all": 50.13534927368164,
+      "noise_noisy": 9.386225700378418,
+      "noise_all": 6.472683429718018
+    },
+    {
+      "model": "all_E0.72",
+      "n_images": 97,
+      "psnr": 15.660533093003279,
+      "ssim": 0.5389182713839542,
+      "bright_all": 81.0865249633789,
+      "bright_noisy": 33.86345291137695,
+      "out_snr_noisy": 16.107515335083008,
+      "out_snr_all": 49.475589752197266,
+      "noise_noisy": 8.934473037719727,
+      "noise_all": 6.237610340118408
+    },
+    {
+      "model": "all_E0.76",
+      "n_images": 97,
+      "psnr": 16.290980913333485,
+      "ssim": 0.5355271613167114,
+      "bright_all": 99.87081146240234,
+      "bright_noisy": 44.72312545776367,
+      "out_snr_noisy": 17.377347946166992,
+      "out_snr_all": 53.78532791137695,
+      "noise_noisy": 11.149559020996094,
+      "noise_all": 7.364588737487793
+    },
+    {
+      "model": "all_E0.80",
+      "n_images": 97,
+      "psnr": 15.643750412442678,
+      "ssim": 0.5173221135726351,
+      "bright_all": 123.50802612304688,
+      "bright_noisy": 60.31428146362305,
+      "out_snr_noisy": 19.159162521362305,
+      "out_snr_all": 62.59222412109375,
+      "noise_noisy": 13.927735328674316,
+      "noise_all": 8.56810474395752
+    }
+  ]
+}

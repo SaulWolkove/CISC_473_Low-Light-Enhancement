@@ -2,9 +2,6 @@
 
 Computes PSNR and SSIM against the normal-light ground truth (scikit-image),
 saves the enhanced images, per-image scores (per_image.csv) and the means (summary.json).
-
-Example:
-    python evaluate_lol.py --weights snapshots/Epoch99.pth --lol_dir data/LOL/eval15
 """
 import argparse
 import csv

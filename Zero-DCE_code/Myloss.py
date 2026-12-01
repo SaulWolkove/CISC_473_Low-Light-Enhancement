@@ -157,16 +157,11 @@ class perception_loss(nn.Module):
         return h_relu_4_3
 
 
-# ---------------------------------------------------------------------------
-# Loss terms written to follow the equations in the Zero-DCE paper
-# (Guo et al., CVPR 2020, Eqs. 4-7). The classes above are the released
-# versions and are left unchanged; these are used only with --paper_losses.
-# Each returns a scalar averaged over the batch.
-# ---------------------------------------------------------------------------
+# Versions of the losses that follow the equations in the Zero-DCE paper (Guo et al., 2020).
+# The released classes above are unchanged. These are only used with --paper_losses.
 
 class L_spa_paper(nn.Module):
-    """Eq. 4: (1/K) sum_i sum_{j in Omega(i)} (|Y_i - Y_j| - |I_i - I_j|)^2,
-    over 4x4 regions of the channel-averaged image, Omega(i) = 4 neighbours."""
+    """Spatial consistency loss (Eq. 4 in the paper), on 4x4 regions."""
 
     def __init__(self, region=4):
         super(L_spa_paper, self).__init__()
@@ -175,8 +170,7 @@ class L_spa_paper(nn.Module):
     def forward(self, org, enhance):
         I = self.pool(torch.mean(org, 1, keepdim=True))
         Y = self.pool(torch.mean(enhance, 1, keepdim=True))
-        # Each adjacent pair (i, j) appears twice in the double sum (j in Omega(i)
-        # and i in Omega(j)); regions on the border simply have fewer neighbours.
+        # the paper's sum counts each pair of neighbours twice
         d_v = (torch.abs(Y[:, :, 1:, :] - Y[:, :, :-1, :]) - torch.abs(I[:, :, 1:, :] - I[:, :, :-1, :])) ** 2
         d_h = (torch.abs(Y[:, :, :, 1:] - Y[:, :, :, :-1]) - torch.abs(I[:, :, :, 1:] - I[:, :, :, :-1])) ** 2
         K = I.shape[2] * I.shape[3]
@@ -185,7 +179,7 @@ class L_spa_paper(nn.Module):
 
 
 class L_exp_paper(nn.Module):
-    """Eq. 5: (1/M) sum_k |Y_k - E| over non-overlapping 16x16 regions."""
+    """Exposure loss (Eq. 5 in the paper), on 16x16 regions."""
 
     def __init__(self, patch_size=16, mean_val=0.6):
         super(L_exp_paper, self).__init__()
@@ -198,7 +192,7 @@ class L_exp_paper(nn.Module):
 
 
 class L_color_paper(nn.Module):
-    """Eq. 6: sum over (R,G), (R,B), (G,B) of (J^p - J^q)^2, J = channel mean."""
+    """Colour constancy loss (Eq. 6 in the paper)."""
 
     def forward(self, x):
         mr, mg, mb = torch.split(torch.mean(x, [2, 3]), 1, dim=1)
@@ -207,9 +201,8 @@ class L_color_paper(nn.Module):
 
 
 class L_TV_paper(nn.Module):
-    """Eq. 7: (1/N) sum_n sum_c (|grad_x A_n^c| + |grad_y A_n^c|)^2, N = iterations.
-    The paper does not say how pixels are combined; we average over pixels.
-    Forward differences are cropped to a common (H-1) x (W-1) grid."""
+    """Illumination smoothness loss (Eq. 7 in the paper).
+    The paper doesn't say how pixels are combined, so we take the mean."""
 
     def __init__(self, n_iter=8):
         super(L_TV_paper, self).__init__()
@@ -220,3 +213,48 @@ class L_TV_paper(nn.Module):
         gy = torch.abs(A[:, :, 1:, :-1] - A[:, :, :-1, :-1])
         per_pixel = ((gx + gy) ** 2).sum(dim=1) / self.n_iter
         return per_pixel.mean()
+
+
+# SNR-weighted versions of the losses. W = 1 - SNR comes from snr.py and is high where
+# the input is noisy. With W = 0 they are the same as the released losses.
+# These are only used with the --snr_* training flags.
+
+class L_TV_snr(nn.Module):
+    """Smoothness loss with extra weight in noisy areas (1 + lam * W), so the curves there are smoother."""
+
+    def __init__(self, lam):
+        super(L_TV_snr, self).__init__()
+        self.lam = lam
+
+    def forward(self, x, W):
+        batch_size = x.size()[0]
+        h_x, w_x = x.size()[2], x.size()[3]
+        count_h = (h_x - 1) * w_x
+        count_w = h_x * (w_x - 1)
+        wv = 1 + self.lam * 0.5 * (W[:, :, 1:, :] + W[:, :, :h_x - 1, :])
+        wh = 1 + self.lam * 0.5 * (W[:, :, :, 1:] + W[:, :, :, :w_x - 1])
+        h_tv = (wv * torch.pow((x[:, :, 1:, :] - x[:, :, :h_x - 1, :]), 2)).sum()
+        w_tv = (wh * torch.pow((x[:, :, :, 1:] - x[:, :, :, :w_x - 1]), 2)).sum()
+        return 2 * (h_tv / count_h + w_tv / count_w) / batch_size
+
+
+class L_exp_snr(nn.Module):
+    """Exposure loss with a lower target in noisy areas (E - beta * W), so they get brightened less."""
+
+    def __init__(self, patch_size, mean_val, beta):
+        super(L_exp_snr, self).__init__()
+        self.pool = nn.AvgPool2d(patch_size)
+        self.mean_val = mean_val
+        self.beta = beta
+
+    def forward(self, x, W):
+        mean = self.pool(torch.mean(x, 1, keepdim=True))
+        target = self.mean_val - self.beta * self.pool(W)
+        return torch.mean(torch.pow(mean - target, 2))
+
+
+class L_mag_snr(nn.Module):
+    """New loss: penalises strong curve values in noisy areas (weighted by W)."""
+
+    def forward(self, A, W):
+        return torch.mean(W * torch.mean(torch.abs(A), dim=1, keepdim=True))

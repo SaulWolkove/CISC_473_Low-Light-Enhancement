@@ -1,0 +1,22 @@
+{
+  "weights": "snapshots/Epoch99.pth",
+  "note": "Authors' released Zero-DCE model, evaluated with eval_ablation.evaluate (same metrics as all other models). Single checkpoint, so no std.",
+  "test_eval15": {
+    "n_images": 15,
+    "psnr": 14.860711658741476,
+    "ssim": 0.562358461932318,
+    "lpips": 0.3351575295130412,
+    "niqe": 7.7659481031251945,
+    "bright": 72.50932896931967,
+    "noise_noisy": 8.561476357777913
+  },
+  "val_our485": {
+    "n_images": 97,
+    "psnr": 14.55053695445999,
+    "ssim": 0.5290085596497028,
+    "lpips": 0.39086104937128185,
+    "niqe": 8.077497702740382,
+    "bright": 72.1489814876281,
+    "noise_noisy": 8.437544257370467
+  }
+}

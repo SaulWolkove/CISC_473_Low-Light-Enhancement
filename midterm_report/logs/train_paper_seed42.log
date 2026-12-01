@@ -3,7 +3,7 @@ Using seed: 42
 Total training examples: 2002
 Using paper loss equations and weights
 Using plain Adam (no weight decay, no gradient clipping)
-/Users/kalanm-p/Desktop/Zero-DCE-paper.nosync/Zero-DCE/.venv/lib/python3.13/site-packages/torch/utils/data/dataloader.py:1102: UserWarning: 'pin_memory' argument is set as true but not supported on MPS now, device pinned memory won't be used.
+.venv/lib/python3.13/site-packages/torch/utils/data/dataloader.py:1102: UserWarning: 'pin_memory' argument is set as true but not supported on MPS now, device pinned memory won't be used.
   super().__init__(loader)
 Loss at iteration 10 : 0.2760098874568939
 Loss at iteration 20 : 0.3266746699810028

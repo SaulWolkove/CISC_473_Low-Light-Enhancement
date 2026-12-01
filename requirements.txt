@@ -1,8 +1,13 @@
-# Python 3.13. Versions used for all results in this repository.
+# Versions used for all results (Python 3.13.7, macOS, Apple M2 Pro / MPS).
+# The code also runs on CUDA or CPU; the device is picked automatically.
 torch==2.14.1
 torchvision==0.29.1
 numpy==2.5.4
-pillow==13.0.0
-opencv-python==5.0.0.93
+scipy==1.18.1
 scikit-image==0.26.0
+pillow==13.0.0
 matplotlib==3.11.2
+lpips==0.1.4
+pyiqa==0.1.16
+# only for downloading UIEB from Google Drive (optional)
+gdown==6.5.2

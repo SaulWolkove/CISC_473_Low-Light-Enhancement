@@ -1,9 +1,9 @@
 Using device: mps
 Using seed: 42
 Total training examples: 2002
-/Users/kalanm-p/Desktop/Zero-DCE-project/Zero-DCE/.venv/lib/python3.13/site-packages/torch/utils/data/dataloader.py:1102: UserWarning: 'pin_memory' argument is set as true but not supported on MPS now, device pinned memory won't be used.
+.venv/lib/python3.13/site-packages/torch/utils/data/dataloader.py:1102: UserWarning: 'pin_memory' argument is set as true but not supported on MPS now, device pinned memory won't be used.
   super().__init__(loader)
-/Users/kalanm-p/Desktop/Zero-DCE-project/Zero-DCE/Zero-DCE_code/lowlight_train.py:95: FutureWarning: `torch.nn.utils.clip_grad_norm` is now deprecated in favor of `torch.nn.utils.clip_grad_norm_`.
+Zero-DCE_code/lowlight_train.py:95: FutureWarning: `torch.nn.utils.clip_grad_norm` is now deprecated in favor of `torch.nn.utils.clip_grad_norm_`.
   torch.nn.utils.clip_grad_norm(DCE_net.parameters(),config.grad_clip_norm)
 Loss at iteration 10 : 1.133416771888733
 Loss at iteration 20 : 1.1977753639221191
